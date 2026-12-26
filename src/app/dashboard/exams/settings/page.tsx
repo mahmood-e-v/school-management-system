@@ -1,45 +1,28 @@
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { getGrades, getRemarksSafe } from "@/lib/actions/settings";
+import { redirect } from "next/navigation";
+import { auth } from "@/auth";
+import { PageHeader } from "@/components/common/page-header";
 import { GradesManagement } from "@/components/exams/settings/grades-management";
 import { RemarksManagement } from "@/components/exams/settings/remarks-management";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { getGrades, getRemarksSafe } from "@/lib/actions/settings";
 
-export default async function SettingsPage() {
-    const grades = await getGrades();
-    const remarks = await getRemarksSafe();
+export default async function ExamSettingsPage() {
+    const session = await auth();
+    if (session?.user?.role !== "admin") redirect("/dashboard/exams");
+
+    const [grades, remarks] = await Promise.all([getGrades(), getRemarksSafe()]);
 
     return (
-        <div className="p-6">
-            <h1 className="text-2xl font-bold mb-6">Exam Settings</h1>
-
-            <Tabs defaultValue="grades" className="w-full">
+        <>
+            <PageHeader title="Grades and comments" description="Used in mark entry and on every report card." />
+            <Tabs defaultValue="comments">
                 <TabsList>
-                    <TabsTrigger value="grades">Grading System</TabsTrigger>
-                    <TabsTrigger value="remarks">Remarks Bank</TabsTrigger>
+                    <TabsTrigger value="comments">Automatic comments</TabsTrigger>
+                    <TabsTrigger value="grades">Grades</TabsTrigger>
                 </TabsList>
-
-                <TabsContent value="grades">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Grading Logic</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <GradesManagement initialGrades={grades} />
-                        </CardContent>
-                    </Card>
-                </TabsContent>
-
-                <TabsContent value="remarks">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Predefined Remarks</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <RemarksManagement initialRemarks={remarks} />
-                        </CardContent>
-                    </Card>
-                </TabsContent>
+                <TabsContent value="comments" className="mt-5"><RemarksManagement initialRemarks={remarks} /></TabsContent>
+                <TabsContent value="grades" className="mt-5"><GradesManagement initialGrades={grades} /></TabsContent>
             </Tabs>
-        </div>
+        </>
     );
 }

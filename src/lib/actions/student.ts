@@ -1,6 +1,7 @@
 "use server";
 
 import dbConnect from "@/lib/db";
+import { byClass, byStudentName } from "@/lib/sort";
 import StudentModel from "@/models/Student";
 import ClassModel from "@/models/Class";
 import * as XLSX from "xlsx";
@@ -23,7 +24,9 @@ export async function getStudents(classId?: string) {
 
         const students = await StudentModel.find(query)
             .populate("classId", "name division")
-            .sort({ "classId.name": 1, rollNo: 1 });
+            .lean();
+        // Class by class, and A to Z by name inside each class
+        students.sort((a: any, b: any) => byClass(a.classId ?? {}, b.classId ?? {}) || byStudentName(a, b));
         return JSON.parse(JSON.stringify(students));
     } catch (error) {
         console.error("Failed to fetch students:", error);

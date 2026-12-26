@@ -2,8 +2,7 @@
 
 import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Download, Upload, FileSpreadsheet, AlertCircle } from "lucide-react";
+import { Download, Upload, FileSpreadsheet } from "lucide-react";
 import * as XLSX from "xlsx";
 import { toast } from "sonner";
 import {
@@ -68,7 +67,6 @@ export function ExcelMarksUpload({ subjects, students, onUpload }: ExcelUploadPr
 
                 onUpload(processedData);
                 setOpen(false);
-                toast.success("Excel data loaded! Please review and save.");
             } catch (error) {
                 console.error("Excel parse error:", error);
                 toast.error("Failed to parse Excel file");
@@ -82,14 +80,14 @@ export function ExcelMarksUpload({ subjects, students, onUpload }: ExcelUploadPr
             <DialogTrigger asChild>
                 <Button variant="outline" className="gap-2">
                     <FileSpreadsheet className="h-4 w-4" />
-                    Import form Excel
+                    Import from Excel
                 </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[425px]">
                 <DialogHeader>
                     <DialogTitle>Import Marks from Excel</DialogTitle>
                     <DialogDescription>
-                        Download the template, fill in the marks, and upload it back.
+                        Download the template, fill in the marks and upload it here. Type AB for a student who was absent. Leave a comment column empty to use the automatic comment.
                     </DialogDescription>
                 </DialogHeader>
                 <div className="grid gap-4 py-4">
@@ -102,8 +100,8 @@ export function ExcelMarksUpload({ subjects, students, onUpload }: ExcelUploadPr
                         <div className="absolute inset-0 flex items-center">
                             <span className="w-full border-t" />
                         </div>
-                        <div className="relative flex justify-center text-xs uppercase">
-                            <span className="bg-background px-2 text-muted-foreground">Or Upload</span>
+                        <div className="relative flex justify-center text-xs">
+                            <span className="bg-card px-2 text-muted-foreground">then</span>
                         </div>
                     </div>
 
@@ -111,7 +109,7 @@ export function ExcelMarksUpload({ subjects, students, onUpload }: ExcelUploadPr
                         <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50">
                             <div className="flex flex-col items-center justify-center pt-5 pb-6">
                                 <Upload className="w-8 h-8 mb-4 text-muted-foreground" />
-                                <p className="text-sm text-muted-foreground">Click to upload .xlsx file</p>
+                                <p className="text-sm text-muted-foreground">Choose the filled .xlsx file</p>
                             </div>
                             <input
                                 type="file"

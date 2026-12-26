@@ -1,11 +1,12 @@
 "use server";
 
 import dbConnect from "@/lib/db";
+import { byStudentName } from "@/lib/sort";
+import { isManualRemark } from "@/lib/remarks";
 import ResultModel from "@/models/Result";
 import ExamModel from "@/models/Exam";
 import StudentModel from "@/models/Student";
 import "@/models/Class"; // Setup Class model for populate
-import { revalidatePath } from "next/cache";
 
 // Type Definitions for Manual Reconstruction
 interface SafeClassRef {
@@ -42,8 +43,9 @@ interface SafeSheetEntry {
     name: string;
     rollNo: string;
     admissionNo: string;
-    marks: Record<string, { obtained: number; remarks: string }>;
+    marks: Record<string, { obtained: number; absent: boolean; remarks: string; remarkManual: boolean }>;
     classTeacherRemark: string;
+    classTeacherRemarkManual: boolean;
     principalRemark: string;
 }
 
@@ -102,14 +104,15 @@ export async function getExamSheetDebug(examId: string, classId?: string): Promi
         }
 
         // Find the specific class config in the exam
-        const classConfig = safeExam.classes.find((c: any) => c.classId._id === classId);
+        const classConfig = safeExam.classes.find((c: any) => c.classId?._id === classId);
         if (!classConfig) return { error: "Class not found in this exam" };
         if (!classConfig.classId) return { error: "Invalid class config" };
 
         const subjects = classConfig.subjects;
 
         // 3. Fetch Students (Raw)
-        const studentsRaw: any[] = await StudentModel.find({ classId }).sort({ rollNo: 1 }).lean();
+        const studentsRaw: any[] = await StudentModel.find({ classId }).lean();
+        studentsRaw.sort(byStudentName);
 
         // 4. Fetch Existing Results (Raw)
         const studentIds = studentsRaw.map((s: any) => s._id.toString());
@@ -127,7 +130,9 @@ export async function getExamSheetDebug(examId: string, classId?: string): Promi
                 existingResult.marks.forEach((m: any) => {
                     marksMap[m.subject] = {
                         obtained: Number(m.obtained),
-                        remarks: String(m.remarks || "")
+                        absent: Boolean(m.absent),
+                        remarks: String(m.remarks || ""),
+                        remarkManual: isManualRemark(m.remarkManual, m.remarks)
                     };
                 });
             }
@@ -139,6 +144,7 @@ export async function getExamSheetDebug(examId: string, classId?: string): Promi
                 admissionNo: student.admissionNo ? String(student.admissionNo) : "",
                 marks: marksMap,
                 classTeacherRemark: existingResult?.classTeacherRemark ? String(existingResult.classTeacherRemark) : "",
+                classTeacherRemarkManual: isManualRemark(existingResult?.classTeacherRemarkManual, existingResult?.classTeacherRemark),
                 principalRemark: existingResult?.principalRemark ? String(existingResult.principalRemark) : ""
             };
         });

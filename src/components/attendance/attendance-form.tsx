@@ -1,27 +1,14 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from "@/components/ui/table";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { getAttendanceSheetData, saveAttendance } from "@/lib/actions/attendance";
-import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
 interface ClassType {
     _id: string;
@@ -29,102 +16,99 @@ interface ClassType {
     division: string;
 }
 
-export function AttendanceForm({ classes }: { classes: ClassType[] }) {
-    const [selectedClass, setSelectedClass] = useState<string>("");
-    const [date, setDate] = useState<string>(new Date().toISOString().split("T")[0]);
-    const [students, setStudents] = useState<any[]>([]);
+interface Row {
+    _id: string;
+    name: string;
+    rollNo: string;
+    status: string;
+    remark: string;
+}
+
+const REASONS = ["Sick", "Long Leave", "Excused Absence", "Family Function", "Other"];
+
+interface AttendanceFormProps {
+    classes: ClassType[];
+    initialClassId?: string;
+    initialDate?: string;
+}
+
+export function AttendanceForm({ classes, initialClassId, initialDate }: AttendanceFormProps) {
+    const [selectedClass, setSelectedClass] = useState(
+        classes.some((c) => c._id === initialClassId) ? (initialClassId as string) : ""
+    );
+    const [date, setDate] = useState(initialDate || new Date().toISOString().split("T")[0]);
+    const [students, setStudents] = useState<Row[]>([]);
+    const [alreadySaved, setAlreadySaved] = useState(false);
+    const [changed, setChanged] = useState(false);
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
+    const latestRequest = useRef(0);
 
-    // Load students when class or date changes
-    useEffect(() => {
-        if (selectedClass && date) {
-            loadData();
-        } else {
+    const loadData = useCallback(async () => {
+        if (!selectedClass || !date) {
             setStudents([]);
+            return;
         }
-    }, [selectedClass, date]);
-
-    async function loadData() {
+        const request = ++latestRequest.current;
         setLoading(true);
         const data = await getAttendanceSheetData(selectedClass, date);
+        if (request !== latestRequest.current) return; // the class or date changed while loading
         if (data.students) {
-            setStudents(data.students);
-        } else if (data.error) {
+            setStudents(data.students as Row[]);
+            setAlreadySaved(Boolean(data.attendanceId));
+            setChanged(false);
+        } else {
+            setStudents([]);
             toast.error(data.error);
         }
         setLoading(false);
+    }, [selectedClass, date]);
+
+    useEffect(() => {
+        loadData();
+    }, [loadData]);
+
+    function update(id: string, values: Partial<Row>) {
+        setStudents((prev) => prev.map((s) => (s._id === id ? { ...s, ...values } : s)));
+        setChanged(true);
     }
 
-    const handleStatusChange = (studentId: string, checked: boolean) => {
-        setStudents(prev => prev.map(s =>
-            s._id === studentId ? { ...s, status: checked ? "Present" : "Absent" } : s
-        ));
-    };
+    function markAllPresent() {
+        setStudents((prev) => prev.map((s) => ({ ...s, status: "Present", remark: "" })));
+        setChanged(true);
+    }
 
-    const handleRemarkChange = (studentId: string, value: string) => {
-        setStudents(prev => prev.map(s =>
-            s._id === studentId ? { ...s, remark: value } : s
-        ));
-    };
-
-    const [statusMsg, setStatusMsg] = useState<{ type: 'success' | 'error', text: string } | null>(null);
-
-    async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-        event.preventDefault();
+    async function handleSave() {
         setSaving(true);
-        setStatusMsg(null);
-
-        const formData = new FormData(event.currentTarget);
+        const formData = new FormData();
         formData.append("classId", selectedClass);
-        formData.append("date", date); // Required because input is outside form 
-
-        // Since we are now using controlled state, the FormData might not capture unchecked checkboxes correctly 
-        // depending on how ShadCN Checkbox works with hidden inputs. 
-        // But better: manual construction or rely on hidden inputs if ShadCN provides them.
-        // ShadCN Checkbox puts a hidden input with the name if 'name' is provided.
-        // And it only sends value if checked.
-
-        // ISSUE: If I uncheck a box, FormData sends NOTHING for that name. 
-        // My server action expects "on" or nothing.
-        // Server logic: const isPresent = formData.get(...) === "on";
-        // If nothing sent -> isPresent = false -> Absent.
-        // This matches server logic! 
-        // Server: status: isPresent ? "Present" : "Absent"
-        // So Unchecked -> Nothing -> Absent.
-        // Checked -> "on" -> Present.
-        // LIMITATION: What if I want to mark "Late"? 
-        // Current Server logic binary (Present/Absent).
-
-        // Let's verify hidden input behavior. 
-        // We will just use the form submission as before, but with controlled UI.
-
+        formData.append("date", date);
+        students.forEach((s) => {
+            const present = s.status === "Present";
+            if (present) formData.append(`status-${s._id}`, "on");
+            formData.append(`remark-${s._id}`, present ? "" : s.remark || "");
+        });
         const result = await saveAttendance(formData);
         setSaving(false);
-
         if (result.success) {
-            const msg = "Attendance saved successfully!";
-            toast.success(msg, { duration: 3000 });
-            setStatusMsg({ type: 'success', text: msg });
-
-            // Clear inline message after 3 seconds
-            setTimeout(() => setStatusMsg(null), 3000);
+            toast.success("Attendance saved");
+            setAlreadySaved(true);
+            setChanged(false);
         } else {
-            const msg = result.error || "Failed to save";
-            toast.error(msg, { duration: 3000 });
-            setStatusMsg({ type: 'error', text: msg });
-            setTimeout(() => setStatusMsg(null), 3000);
+            toast.error(result.error || "Attendance was not saved. Try again.");
         }
     }
 
+    const absent = students.filter((s) => s.status !== "Present").length;
+
     return (
-        <div className="space-y-6">
-            <div className="flex flex-wrap gap-4 items-end bg-card p-4 rounded-lg border">
-                <div className="w-[200px]">
-                    <Label>Class</Label>
-                    <Select onValueChange={setSelectedClass} value={selectedClass}>
-                        <SelectTrigger>
-                            <SelectValue placeholder="Select Class" />
+        <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3 sm:flex sm:items-end">
+                <div className="space-y-1.5">
+                    <Label htmlFor="att-class">Class</Label>
+                    <Select onValueChange={setSelectedClass} value={selectedClass} disabled={saving}>
+                        <SelectTrigger id="att-class" className="w-full sm:w-56">
+                            <SelectValue placeholder="Choose a class" />
                         </SelectTrigger>
                         <SelectContent>
                             {classes.map((cls) => (
@@ -135,116 +119,92 @@ export function AttendanceForm({ classes }: { classes: ClassType[] }) {
                         </SelectContent>
                     </Select>
                 </div>
-                <div>
-                    <Label>Date</Label>
-                    <Input
-                        type="date"
-                        name="date"
-                        value={date}
-                        onChange={(e) => setDate(e.target.value)}
-                    />
+                <div className="space-y-1.5">
+                    <Label htmlFor="att-date">Date</Label>
+                    <Input id="att-date" type="date" value={date} disabled={saving} onChange={(e) => setDate(e.target.value)} />
                 </div>
-                <Button onClick={loadData} disabled={!selectedClass || loading}>
-                    Reload
-                </Button>
             </div>
 
-            {students.length > 0 && (
-                <form onSubmit={handleSubmit}>
-                    <div className="bg-card rounded-lg border shadow-sm items-center">
-                        <div className="p-4 border-b">
-                            <h2 className="text-lg font-semibold">Attendance Sheet</h2>
-                        </div>
-
-                        {/* Status Message Area */}
-                        <div className="px-4 pt-4">
-                            {/* We will track status in local state for visibility */}
-                        </div>
-
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead className="w-[100px]">Roll No</TableHead>
-                                    <TableHead>Student Name</TableHead>
-                                    <TableHead className="w-[100px]">Present</TableHead>
-                                    <TableHead>Reason of Absence</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {students.map((student) => (
-                                    <TableRow key={student._id}>
-                                        <TableCell>{student.rollNo}</TableCell>
-                                        <TableCell>{student.name}</TableCell>
-                                        <TableCell>
-                                            {/* We need to be careful with Checkbox inside form. 
-                          ShadCN Checkbox doesn't use native input by default but uses Radix.
-                          Radix Checkbox needs name prop or hidden input.
-                          ShadCN Checkbox accepts name.
-                      */}
-                                            <Checkbox
-                                                name={`status-${student._id}`}
-                                                checked={student.status === "Present"}
-                                                onCheckedChange={(checked) =>
-                                                    handleStatusChange(student._id, checked as boolean)
-                                                }
-                                            />
-                                            {/* Hidden input to ensure FormData gets the value even if checked (Redundancy fix) */}
-                                            {/* Actually, for "Absent" (unchecked), we rely on missing key. 
-                                                But for "Present" (checked), we rely on specific key.
-                                                React Checkbox might not render a hidden input with name attribute in some versions.
-                                                Let's allow the native checkbox behavior by ensuring the Checkbox component from shadcn forwards name.
-                                                It does. But let's add a hidden input to be 100% sure we are submitting what we think.
-                                            */}
-                                            <input
-                                                type="hidden"
-                                                name={`status-${student._id}`}
-                                                value={student.status === "Present" ? "on" : ""}
-                                                disabled={student.status !== "Present"} // Disable if absent so no value is sent
-                                            />
-                                        </TableCell>
-                                        <TableCell>
-                                            {student.status !== "Present" && (
-                                                <Select
-                                                    name={`remark-${student._id}`}
-                                                    value={student.remark || ""}
-                                                    onValueChange={(value) => handleRemarkChange(student._id, value)}
-                                                >
-                                                    <SelectTrigger className="w-[180px]">
-                                                        <SelectValue placeholder="Select Reason" />
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                        <SelectItem value="Sick">Sick</SelectItem>
-                                                        <SelectItem value="Long Leave">Long Leave</SelectItem>
-                                                        <SelectItem value="Excused Absence">Excused Absence</SelectItem>
-                                                        <SelectItem value="Family Function">Family Function</SelectItem>
-                                                        <SelectItem value="Other">Other</SelectItem>
-                                                    </SelectContent>
-                                                </Select>
-                                            )}
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                        <div className="p-4 border-t flex justify-end items-center gap-4">
-                            {statusMsg && (
-                                <div className={`text-sm font-bold ${statusMsg.type === 'success' ? 'text-green-600' : 'text-red-600'}`}>
-                                    {statusMsg.text}
-                                </div>
-                            )}
-
-                            <Button type="submit" disabled={saving}>
-                                {saving ? "Saving..." : "Save Attendance"}
+            {!selectedClass ? (
+                <p className="rounded-lg border border-dashed bg-card px-5 py-12 text-center text-muted-foreground">
+                    Choose a class to open its register.
+                </p>
+            ) : loading ? (
+                <p className="flex items-center justify-center gap-2 rounded-lg border bg-card px-5 py-12 text-muted-foreground">
+                    <Loader2 className="size-4 animate-spin" /> Opening register
+                </p>
+            ) : students.length === 0 ? (
+                <p className="rounded-lg border border-dashed bg-card px-5 py-12 text-center text-muted-foreground">
+                    This class has no students yet. Add them on the Students page.
+                </p>
+            ) : (
+                <section className="rounded-lg border bg-card">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 sm:px-5">
+                        <p className="text-sm text-muted-foreground">
+                            {alreadySaved ? "Already taken for this date. You can edit it." : "Everyone starts as present. Tap the students who are absent."}
+                        </p>
+                        {absent > 0 && (
+                            <Button type="button" variant="outline" size="sm" onClick={markAllPresent}>
+                                Mark all present
                             </Button>
-                        </div>
+                        )}
                     </div>
-                </form>
-            )}
 
-            {selectedClass && !loading && students.length === 0 && (
-                <div className="text-center p-8 text-muted-foreground">
-                    No students found in this class.
-                </div>
+                    <ol className="divide-y">
+                        {students.map((student, index) => {
+                            const isPresent = student.status === "Present";
+                            const reasons = student.remark && !REASONS.includes(student.remark) ? [...REASONS, student.remark] : REASONS;
+                            return (
+                                <li key={student._id} className={cn("flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 sm:px-5", !isPresent && "bg-destructive-soft/60")}>
+                                    <span className="w-6 text-right text-sm text-muted-foreground">{index + 1}</span>
+                                    <div className="min-w-0 flex-1">
+                                        <p className="font-medium">{student.name}</p>
+                                        <p className="text-[13px] text-muted-foreground">Roll {student.rollNo}</p>
+                                    </div>
+                                    {!isPresent && (
+                                        <Select value={student.remark || ""} onValueChange={(remark) => update(student._id, { remark })}>
+                                            <SelectTrigger aria-label={`Reason for ${student.name}`} className="order-last ml-10 w-[calc(100%-2.5rem)] sm:order-none sm:ml-0 sm:w-44">
+                                                <SelectValue placeholder="Add a reason" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {reasons.map((r) => (
+                                                    <SelectItem key={r} value={r}>{r}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    )}
+                                    <button
+                                        type="button"
+                                        role="switch"
+                                        aria-checked={isPresent}
+                                        aria-label={`${student.name} is present`}
+                                        onClick={() => update(student._id, isPresent ? { status: "Absent" } : { status: "Present", remark: "" })}
+                                        className={cn(
+                                            "h-11 w-24 rounded-md border text-sm font-medium outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:h-9",
+                                            isPresent
+                                                ? "border-success/30 bg-success-soft text-success hover:border-success"
+                                                : "border-destructive bg-destructive text-white hover:bg-destructive/90"
+                                        )}
+                                    >
+                                        {isPresent ? "Present" : "Absent"}
+                                    </button>
+                                </li>
+                            );
+                        })}
+                    </ol>
+
+                    <div className="sticky bottom-0 flex items-center justify-between gap-4 rounded-b-lg border-t bg-card px-4 py-3 sm:px-5">
+                        <p className="text-sm" aria-live="polite">
+                            <span className="font-medium text-success">{students.length - absent} present</span>
+                            <span className="mx-2 text-border">|</span>
+                            <span className={cn("font-medium", absent ? "text-destructive" : "text-muted-foreground")}>{absent} absent</span>
+                        </p>
+                        <Button onClick={handleSave} disabled={saving || (alreadySaved && !changed)} className="min-w-36">
+                            {saving && <Loader2 className="animate-spin" />}
+                            {alreadySaved && !changed ? "Saved" : "Save attendance"}
+                        </Button>
+                    </div>
+                </section>
             )}
         </div>
     );

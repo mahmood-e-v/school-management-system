@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/common/page-header";
 import { getAnalyticsData } from "@/lib/actions/analytics";
 import { AnalyticsDashboard } from "@/components/analytics/dashboard-charts";
 
@@ -9,12 +10,12 @@ export default async function AnalyticsPage() {
     }
 
     return (
-        <div className="p-6">
-            <h1 className="text-2xl font-bold mb-6">School Analytics</h1>
+        <>
+            <PageHeader title="Analytics" />
             <AnalyticsDashboard
                 attendanceStats={data.attendanceStats}
                 examPerformance={data.examPerformance}
             />
-        </div>
+        </>
     );
 }

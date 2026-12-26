@@ -98,8 +98,8 @@ export function ManageStudentDialog({ mode, student, classId: preSelectedClassId
         <Dialog open={open} onOpenChange={(val) => { setOpen(val); if (!val) setWarningMsg(null); }}>
             <DialogTrigger asChild>
                 {mode === "add" ? (
-                    <Button size="sm">
-                        <Plus className="mr-2 h-4 w-4" /> Add Student
+                    <Button>
+                        <Plus /> Add student
                     </Button>
                 ) : (
                     <Button variant="ghost" size="icon" className="h-8 w-8">

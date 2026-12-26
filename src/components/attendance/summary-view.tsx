@@ -97,8 +97,9 @@ export function SummaryView({ classes }: { classes: any[] }) {
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="2024">2024</SelectItem>
-                                    <SelectItem value="2025">2025</SelectItem>
+                                    {[-1, 0, 1].map((n) => String(new Date().getFullYear() + n)).map((y) => (
+                                        <SelectItem key={y} value={y}>{y}</SelectItem>
+                                    ))}
                                 </SelectContent>
                             </Select>
                         </div>
@@ -130,9 +131,9 @@ export function SummaryView({ classes }: { classes: any[] }) {
                                     <TableRow key={student._id}>
                                         <TableCell>{student.rollNo}</TableCell>
                                         <TableCell>{student.name}</TableCell>
-                                        <TableCell className="text-green-600 font-bold">{student.present}</TableCell>
-                                        <TableCell className="text-red-500">{student.absent}</TableCell>
-                                        <TableCell className={student.percentage < 75 ? "text-red-500" : ""}>
+                                        <TableCell className="text-success font-bold">{student.present}</TableCell>
+                                        <TableCell className="text-destructive">{student.absent}</TableCell>
+                                        <TableCell className={student.percentage < 75 ? "text-destructive" : ""}>
                                             {student.percentage}%
                                         </TableCell>
                                     </TableRow>

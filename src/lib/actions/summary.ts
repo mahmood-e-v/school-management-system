@@ -1,6 +1,7 @@
 "use server";
 
 import dbConnect from "@/lib/db";
+import { byStudentName } from "@/lib/sort";
 import AttendanceModel from "@/models/Attendance";
 import StudentModel from "@/models/Student";
 import { getSchoolSettings, getActiveAcademicYear } from "@/lib/actions/school";
@@ -14,7 +15,7 @@ export async function getAttendanceSummary(classId: string, month: number, year:
         const endDate = new Date(year, month + 1, 0); // Last day of month
 
         // 2. Fetch all students in class
-        const students = await StudentModel.find({ classId }).sort({ rollNo: 1 });
+        const students = (await StudentModel.find({ classId })).sort(byStudentName);
 
         const academicYear = await getActiveAcademicYear();
 

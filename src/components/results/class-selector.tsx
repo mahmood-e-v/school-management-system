@@ -1,23 +1,23 @@
 import Link from "next/link";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { ChevronRight } from "lucide-react";
 
-export function ClassSelector({ examId, classes }: { examId: string, classes: any[] }) {
+export function ClassSelector({ examId, classes }: { examId: string; classes: any[] }) {
     return (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {classes.map((c: any) => (
-                <Link key={c.classId._id} href={`/dashboard/exams/${examId}/marks?classId=${c.classId._id}`}>
-                    <Card className="hover:bg-accent/50 transition-colors cursor-pointer">
-                        <CardHeader>
-                            <CardTitle>{c.classId.name} - {c.classId.division}</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <p className="text-sm text-muted-foreground">{c.subjects.length} Subjects</p>
-                            <Button className="mt-4 w-full" variant="outline">Enter Marks</Button>
-                        </CardContent>
-                    </Card>
-                </Link>
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {classes.filter((c) => c.classId).map((c) => (
+                <li key={c.classId._id}>
+                    <Link
+                        href={`/dashboard/exams/${examId}/marks?classId=${c.classId._id}`}
+                        className="flex items-center justify-between rounded-lg border bg-card px-5 py-4 outline-none hover:border-primary focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    >
+                        <span>
+                            <span className="block font-medium">{c.classId.name} {c.classId.division}</span>
+                            <span className="text-sm text-muted-foreground">{c.subjects.length} {c.subjects.length === 1 ? "subject" : "subjects"}</span>
+                        </span>
+                        <ChevronRight className="size-5 text-muted-foreground" />
+                    </Link>
+                </li>
             ))}
-        </div>
+        </ul>
     );
 }

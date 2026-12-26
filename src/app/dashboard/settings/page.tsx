@@ -4,11 +4,12 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getSchoolSettings, updateSchoolSettings, getClassesForSignatures } from "@/lib/actions/school";
 import { Loader2 } from "lucide-react";
+import { PageHeader } from "@/components/common/page-header";
 import { toast } from "sonner";
 
 export default function SettingsPage() {
@@ -117,15 +118,11 @@ export default function SettingsPage() {
     }
 
     return (
-        <div className="p-6 max-w-4xl mx-auto">
-            <h1 className="text-3xl font-bold mb-8">School Settings</h1>
+        <div className="max-w-4xl">
+            <PageHeader title="School settings" description="Shown on report cards, marksheets and the sign-in page." />
 
             <div className="grid gap-6">
                 <Card>
-                    <CardHeader>
-                        <CardTitle>Global Information</CardTitle>
-                        <CardDescription>This information will appear on all reports and documents.</CardDescription>
-                    </CardHeader>
                     <CardContent>
                         <form onSubmit={handleSubmit} className="space-y-6">
                             <div className="grid gap-4 md:grid-cols-2">
@@ -162,7 +159,7 @@ export default function SettingsPage() {
                                         required
                                         placeholder="e.g. 2025-26"
                                     />
-                                    <p className="text-xs text-muted-foreground">This dictates which exams and attendance records are currently active.</p>
+                                    <p className="text-xs text-muted-foreground">New exams and attendance are saved under this year.</p>
                                 </div>
                             </div>
 
@@ -199,7 +196,7 @@ export default function SettingsPage() {
                                         onChange={handleChange}
                                         placeholder="https://example.com/logo.png"
                                     />
-                                    <Label htmlFor="logoFile" className="cursor-pointer bg-slate-100 hover:bg-slate-200 border rounded flex items-center px-4 font-medium text-sm whitespace-nowrap">
+                                    <Label htmlFor="logoFile" className="cursor-pointer bg-secondary hover:bg-accent border rounded flex items-center px-4 font-medium text-sm whitespace-nowrap">
                                         Upload Image
                                     </Label>
                                     <Input
@@ -214,7 +211,7 @@ export default function SettingsPage() {
                             </div>
 
                             {formData.logo && (
-                                <div className="mt-4 p-4 border rounded bg-gray-50 flex flex-col items-center">
+                                <div className="mt-4 p-4 border rounded bg-muted/40 flex flex-col items-center">
                                     <Label className="mb-2">Logo Preview</Label>
                                     {/* eslint-disable-next-line @next/next/no-img-element */}
                                     <img
@@ -225,7 +222,7 @@ export default function SettingsPage() {
                                 </div>
                             )}
 
-                            <div className="space-y-4 border p-4 rounded bg-gray-50/50 mb-6">
+                            <div className="space-y-4 border p-4 rounded bg-muted/40 mb-6">
                                 <div>
                                     <Label className="text-base font-semibold border-b pb-2 block mb-4">Sadar Muallim Information</Label>
                                     
@@ -242,7 +239,7 @@ export default function SettingsPage() {
                                         </div>
 
                                         <div className="space-y-2">
-                                            <Label htmlFor="sadarMuallimSignatureFile" className="cursor-pointer bg-slate-100 hover:bg-slate-200 border rounded flex items-center justify-center py-2 px-4 font-medium text-sm w-fit">
+                                            <Label htmlFor="sadarMuallimSignatureFile" className="cursor-pointer bg-secondary hover:bg-accent border rounded flex items-center justify-center py-2 px-4 font-medium text-sm w-fit">
                                                 Upload Signature
                                             </Label>
                                             <Input
@@ -268,13 +265,13 @@ export default function SettingsPage() {
                                 </div>
                             </div>
 
-                            <div className="space-y-4 border p-4 rounded bg-gray-50/50 mb-6">
+                            <div className="space-y-4 border p-4 rounded bg-muted/40 mb-6">
                                 <div>
                                     <Label className="text-base font-semibold border-b pb-2 block mb-4">Class Teacher Signatures</Label>
                                     
                                     <div className="rounded-md border bg-white overflow-x-auto">
                                         <Table>
-                                            <TableHeader className="bg-slate-50">
+                                            <TableHeader className="bg-muted/60">
                                                 <TableRow>
                                                     <TableHead className="w-[200px]">Class</TableHead>
                                                     <TableHead>Class Teacher</TableHead>
@@ -304,7 +301,7 @@ export default function SettingsPage() {
                                                             <TableCell className="text-right align-middle">
                                                                 {teacherName !== 'Unassigned' ? (
                                                                     <div>
-                                                                        <Label htmlFor={`signatureFile_${c._id}`} className="cursor-pointer text-xs bg-blue-50 text-blue-600 hover:bg-blue-100 border border-blue-200 rounded px-3 py-1.5 font-medium transition-colors inline-block text-center whitespace-nowrap">
+                                                                        <Label htmlFor={`signatureFile_${c._id}`} className="cursor-pointer text-xs bg-secondary text-secondary-foreground hover:bg-accent border rounded px-3 py-1.5 font-medium transition-colors inline-block text-center whitespace-nowrap">
                                                                             Upload Signature
                                                                         </Label>
                                                                         <Input

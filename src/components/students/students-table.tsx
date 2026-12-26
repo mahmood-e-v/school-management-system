@@ -30,16 +30,15 @@ interface StudentsTableProps {
 }
 
 export function StudentsTable({ initialStudents, classes, canManage }: StudentsTableProps) {
-    const [students, setStudents] = useState(initialStudents);
     const [search, setSearch] = useState("");
     const [classFilter, setClassFilter] = useState("all");
     const [transportFilter, setTransportFilter] = useState("all");
 
     // Filter logic
-    const filteredStudents = students.filter((student) => {
+    const filteredStudents = initialStudents.filter((student) => {
         const matchesSearch =
             student.name.toLowerCase().includes(search.toLowerCase()) ||
-            student.rollNo.toLowerCase().includes(search.toLowerCase()) ||
+            String(student.rollNo).toLowerCase().includes(search.toLowerCase()) ||
             (student.details?.parentEmail || "").toLowerCase().includes(search.toLowerCase()) ||
             (student.studentEmail || "").toLowerCase().includes(search.toLowerCase());
 
@@ -71,29 +70,15 @@ export function StudentsTable({ initialStudents, classes, canManage }: StudentsT
         XLSX.writeFile(wb, "Students_List.xlsx");
     };
 
-    const handleSuccess = () => {
-        // In a real app we might re-fetch or use router.refresh(). 
-        // For now, since initialStudents comes from server, simple router refresh logic 
-        // will be handled by the parent if we trigger it, but here we might just rely on the dialog 
-        // calling router.refresh() which updates the prop `initialStudents`.
-        // We'll update state when props change.
-    };
-
-    // Watch for prop changes (revalidation)
-    if (initialStudents !== students && JSON.stringify(initialStudents) !== JSON.stringify(students)) {
-        // This is a naive check; proper React usage would be useEffect or key-based reset
-        // But since we modify state locally for filtering, we should probably update state if props change.
-        // Let's use useEffect instead.
-    }
-
     return (
         <div className="space-y-4">
-            <div className="flex flex-col md:flex-row gap-4 justify-between items-end md:items-center bg-card p-4 rounded-lg border">
-                <div className="flex flex-1 gap-2 w-full md:w-auto">
-                    <div className="relative flex-1 md:max-w-xs">
-                        <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+            <div className="flex flex-col md:flex-row gap-3 justify-between md:items-center">
+                <div className="flex flex-1 flex-wrap gap-2">
+                    <div className="relative w-full sm:w-72">
+                        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                         <Input
-                            placeholder="Search name, roll no..."
+                            placeholder="Search name or roll number"
+                            aria-label="Search students"
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             className="pl-8"
@@ -126,21 +111,21 @@ export function StudentsTable({ initialStudents, classes, canManage }: StudentsT
                     </Select>
                 </div>
                 <Button variant="outline" onClick={downloadExcel}>
-                    <Download className="mr-2 h-4 w-4" /> Export Excel
+                    <Download /> Export Excel
                 </Button>
             </div>
 
-            <div className="rounded-md border bg-card">
+            <div className="overflow-hidden rounded-lg border bg-card">
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead className="w-[80px]">Sl No</TableHead>
+                            <TableHead className="w-[80px]">No.</TableHead>
                             <TableHead>Roll No</TableHead>
                             <TableHead>Name</TableHead>
                             <TableHead>Class</TableHead>
                             <TableHead>Transport</TableHead>
-                            <TableHead>Parent Info</TableHead>
-                            <TableHead className="hidden md:table-cell">Contact Info</TableHead>
+                            <TableHead>Parent</TableHead>
+                            <TableHead className="hidden md:table-cell">Contact</TableHead>
                             {canManage && <TableHead className="text-right">Actions</TableHead>}
                         </TableRow>
                     </TableHeader>
@@ -163,7 +148,7 @@ export function StudentsTable({ initialStudents, classes, canManage }: StudentsT
                                         </div>
                                     </TableCell>
                                     <TableCell>
-                                        <span className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80">
+                                        <span>
                                             {student.classId?.name} - {student.classId?.division}
                                         </span>
                                     </TableCell>
@@ -191,9 +176,8 @@ export function StudentsTable({ initialStudents, classes, canManage }: StudentsT
                                                     student={student}
                                                     classes={classes}
                                                     classId={student.classId?._id}
-                                                    onSuccess={handleSuccess}
                                                 />
-                                                <DeleteStudentButton studentId={student._id} studentName={student.name} onDeleteSuccess={handleSuccess} />
+                                                <DeleteStudentButton studentId={student._id} studentName={student.name} />
                                             </div>
                                         </TableCell>
                                     )}

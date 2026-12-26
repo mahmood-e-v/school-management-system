@@ -106,13 +106,13 @@ export function PromoteStudentsDialog({ classes, allClasses = [] }: PromoteStude
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button variant="secondary">
-                    <ArrowRightLeft className="mr-2 h-4 w-4" /> Year Shifting
+                <Button variant="outline">
+                    <ArrowRightLeft /> Promote students
                 </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[600px] max-h-[90vh] flex flex-col">
                 <DialogHeader>
-                    <DialogTitle>Year Shifting / Promote Students</DialogTitle>
+                    <DialogTitle>Promote students to a new class</DialogTitle>
                     <DialogDescription>
                         Select a source class, choose students, and select the destination class to promote them to.
                     </DialogDescription>

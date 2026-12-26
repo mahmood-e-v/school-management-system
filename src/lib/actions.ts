@@ -19,9 +19,9 @@ export async function authenticate(
             console.log("AuthError caught:", error.type);
             switch (error.type) {
                 case "CredentialsSignin":
-                    return "Invalid credentials.";
+                    return "The email or password is not correct.";
                 default:
-                    return "Something went wrong.";
+                    return "Sign in failed. Try again in a moment.";
             }
         }
         console.log("Non-AuthError caught (likely redirect):", error);

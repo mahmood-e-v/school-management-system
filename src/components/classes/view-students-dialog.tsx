@@ -40,10 +40,11 @@ interface ViewStudentsDialogProps {
     classId: string;
     className: string;
     division: string;
+    studentCount?: number;
     canManageStudents?: boolean;
 }
 
-export function ViewStudentsDialog({ classId, className, division, canManageStudents }: ViewStudentsDialogProps) {
+export function ViewStudentsDialog({ classId, className, division, studentCount, canManageStudents }: ViewStudentsDialogProps) {
     const [open, setOpen] = useState(false);
     const [loading, setLoading] = useState(false);
     const [students, setStudents] = useState<any[]>([]);
@@ -96,22 +97,22 @@ export function ViewStudentsDialog({ classId, className, division, canManageStud
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button variant="ghost" size="sm" className="w-full justify-start mt-2">
-                    <Users className="mr-2 h-4 w-4" /> View Students
+                <Button variant="ghost" size="sm" className="w-full justify-start text-primary">
+                    <Users /> {studentCount === undefined ? "View students" : `${studentCount} ${studentCount === 1 ? "student" : "students"}`}
                 </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-4xl max-h-[85vh] overflow-y-auto">
+            <DialogContent className="sm:max-w-4xl max-h-[85vh] overflow-y-auto">
                 <DialogHeader>
-                    <div className="flex justify-between items-center pr-8">
+                    <div className="flex flex-wrap items-center justify-between gap-3 text-left sm:pr-8">
                         <div>
-                            <DialogTitle>Students in {className} - {division}</DialogTitle>
+                            <DialogTitle>{className} {division}</DialogTitle>
                             <DialogDescription>
-                                Total Students: {students.length}
+                                {students.length} students, A to Z
                             </DialogDescription>
                         </div>
                         <div className="flex gap-2">
                             <Button variant="outline" size="sm" onClick={downloadExcel} disabled={students.length === 0}>
-                                <Download className="mr-2 h-4 w-4" /> Export Excel
+                                <Download /> Export Excel
                             </Button>
                             {canManageStudents && (
                                 <ManageStudentDialog
@@ -133,8 +134,9 @@ export function ViewStudentsDialog({ classId, className, division, canManageStud
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead className="w-[80px]">Roll No</TableHead>
-                                    <TableHead>Student Name</TableHead>
+                                    <TableHead className="w-12">No.</TableHead>
+                                    <TableHead>Roll no.</TableHead>
+                                    <TableHead>Student name</TableHead>
                                     <TableHead>Parent Info</TableHead>
                                     <TableHead>Contact</TableHead>
                                     <TableHead>Transport</TableHead>
@@ -142,9 +144,10 @@ export function ViewStudentsDialog({ classId, className, division, canManageStud
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {students.map((student) => (
+                                {students.map((student, index) => (
                                     <TableRow key={student._id}>
-                                        <TableCell className="font-medium">{student.rollNo}</TableCell>
+                                        <TableCell className="text-muted-foreground">{index + 1}</TableCell>
+                                        <TableCell>{student.rollNo}</TableCell>
                                         <TableCell>
                                             <div className="font-medium">{student.name}</div>
                                             <div className="text-xs text-muted-foreground">ID: {student.parentCustomId || "-"}</div>

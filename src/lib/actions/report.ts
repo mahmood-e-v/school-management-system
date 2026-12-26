@@ -1,11 +1,14 @@
 "use server";
 
 import dbConnect from "@/lib/db";
+import { byClass, byStudentName } from "@/lib/sort";
+import { autoClassRemark, autoSubjectRemark, isManualRemark, type RemarkRule, type SubjectScore } from "@/lib/remarks";
 import ExamModel from "@/models/Exam";
 import ResultModel from "@/models/Result";
 import StudentModel from "@/models/Student";
 import ClassModel from "@/models/Class";
 import GradeModel from "@/models/Grade";
+import RemarkModel from "@/models/Remark";
 
 export async function getClassesWithExams(academicYear?: string) {
     try {
@@ -16,7 +19,7 @@ export async function getClassesWithExams(academicYear?: string) {
             query.academicYear = academicYear;
         }
 
-        const classes = await ClassModel.find(query).sort({ name: 1, division: 1 });
+        const classes = (await ClassModel.find(query).lean()).sort(byClass);
         return JSON.parse(JSON.stringify(classes));
     } catch (error) {
         return [];
@@ -48,7 +51,8 @@ export async function generateClassReportSafe(examId: string, classId: string): 
         const subjects = classConfig.subjects;
 
         // 2. Fetch Students (Raw)
-        const students: any[] = await StudentModel.find({ classId }).sort({ rollNo: 1 }).lean();
+        const students: any[] = await StudentModel.find({ classId }).lean();
+        students.sort(byStudentName);
 
         // 3. Fetch Results (Raw)
         const studentIds = students.map((s: any) => s._id.toString());
@@ -57,9 +61,14 @@ export async function generateClassReportSafe(examId: string, classId: string): 
         // 4. Fetch Grades (Raw)
         const grades: any[] = await GradeModel.find({}).sort({ minPercentage: -1 }).lean();
 
+        // Comment rules, for students whose comments are automatic
+        const remarkRules = (await RemarkModel.find({}).sort({ createdAt: 1 }).lean()) as unknown as RemarkRule[];
+
         // Helper to calculate grade
         const getGrade = (percentage: number) => {
-            return grades.find((g: any) => percentage >= g.minPercentage && percentage <= g.maxPercentage) || { name: "F", gradePoint: 0 };
+            // Grades are sorted highest first, so this is the highest grade whose starting percentage is reached.
+            // The upper limit is not checked: 79.5 belongs to 70-79 instead of falling between two grades.
+            return grades.find((g: any) => percentage >= g.minPercentage) || { name: "F", gradePoint: 0 };
         };
 
         // 5. Construct Report Data Manually
@@ -69,15 +78,23 @@ export async function generateClassReportSafe(examId: string, classId: string): 
             let totalObtained = 0;
             let maxTotal = 0;
             let isFailed = false;
+            let isAbsent = false;
+            const scores: SubjectScore[] = [];
 
             const subjectMarks = subjects.map((sub: any) => {
                 const markEntry = result?.marks?.find((m: any) => m.subject === sub.name);
                 const obtained = markEntry?.obtained || 0;
                 const total = sub.totalMarks;
 
+                const absent = Boolean(markEntry?.absent);
+                const score: SubjectScore = { total, absent, obtained: markEntry ? obtained : null };
+                scores.push(score);
+                if (absent) isAbsent = true;
+
                 // Check for fail conditions (e.g. < 35% or custom logic if needed)
+                // An absence is not a fail: it is reported separately.
                 let isSubjectFail = false;
-                if ((obtained / total) * 100 < 35) {
+                if (!absent && (obtained / total) * 100 < 35) {
                     isFailed = true;
                     isSubjectFail = true;
                 }
@@ -93,8 +110,11 @@ export async function generateClassReportSafe(examId: string, classId: string): 
                     obtained: Number(obtained),
                     total: Number(total),
                     percentage: percentage.toFixed(1),
-                    grade: String(grade.name),
-                    remarks: String(markEntry?.remarks || ""),
+                    grade: absent ? "AB" : String(grade.name),
+                    absent,
+                    remarks: isManualRemark(markEntry?.remarkManual, markEntry?.remarks)
+                        ? String(markEntry?.remarks || "")
+                        : autoSubjectRemark(remarkRules, score),
                     isFail: isSubjectFail
                 };
             });
@@ -106,7 +126,8 @@ export async function generateClassReportSafe(examId: string, classId: string): 
             // If any subject is failed, the overall result is FAILED? Or just based on total %?
             // User requirement was "Rank only passed students", implying a pass/fail distinction exists.
             // Using a simple 35% rule for now as default.
-            const resultStatus = overallPercentage >= 35 && !isFailed ? "PASSED" : "FAILED";
+            // Missed an exam but failed nothing they sat: "ABSENT", not "FAILED". Only PASSED students are ranked.
+            const resultStatus = isFailed ? "FAILED" : isAbsent ? "ABSENT" : overallPercentage >= 35 ? "PASSED" : "FAILED";
 
             return {
                 student: {
@@ -124,7 +145,9 @@ export async function generateClassReportSafe(examId: string, classId: string): 
                     gradePoint: Number(overallGrade.gradePoint || 0),
                     result: resultStatus,
                     rank: 0, // Placeholder
-                    classTeacherRemark: result?.classTeacherRemark ? String(result.classTeacherRemark) : "",
+                    classTeacherRemark: isManualRemark(result?.classTeacherRemarkManual, result?.classTeacherRemark)
+                        ? String(result?.classTeacherRemark || "")
+                        : autoClassRemark(remarkRules, scores),
                     principalRemark: result?.principalRemark ? String(result.principalRemark) : ""
                 }
             };
@@ -140,12 +163,7 @@ export async function generateClassReportSafe(examId: string, classId: string): 
 
         // FAILED students get minimal rank (e.g. 0 or nothing)
 
-        // 7. Re-sort by Roll No for display
-        reportData.sort((a, b) => {
-            const rollA = parseInt(a.student.rollNo) || 0;
-            const rollB = parseInt(b.student.rollNo) || 0;
-            return rollA - rollB;
-        });
+        // 7. reportData is already A to Z by name, because students were sorted above
 
         // 8. Final Manual Object Construction
         const safePayload = {

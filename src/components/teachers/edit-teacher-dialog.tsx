@@ -121,7 +121,7 @@ export function EditTeacherDialog({ teacher }: EditTeacherDialogProps) {
                                         name="permissions"
                                         value="manage_classes"
                                         defaultChecked={permissions.includes("manage_classes")}
-                                        className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                                        className="h-4 w-4 rounded border-input text-primary focus:ring-primary"
                                     />
                                     <label htmlFor="edit_manage_classes" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
                                         Manage Classes
@@ -134,7 +134,7 @@ export function EditTeacherDialog({ teacher }: EditTeacherDialogProps) {
                                         name="permissions"
                                         value="manage_students"
                                         defaultChecked={permissions.includes("manage_students")}
-                                        className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                                        className="h-4 w-4 rounded border-input text-primary focus:ring-primary"
                                     />
                                     <label htmlFor="edit_manage_students" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
                                         Manage Students
@@ -147,7 +147,7 @@ export function EditTeacherDialog({ teacher }: EditTeacherDialogProps) {
                                         name="permissions"
                                         value="take_attendance"
                                         defaultChecked={permissions.includes("take_attendance")}
-                                        className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                                        className="h-4 w-4 rounded border-input text-primary focus:ring-primary"
                                     />
                                     <label htmlFor="edit_take_attendance" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
                                         Take Attendance

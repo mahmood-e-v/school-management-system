@@ -2,6 +2,7 @@
 
 import * as XLSX from "xlsx";
 import dbConnect from "@/lib/db";
+import { byClass } from "@/lib/sort";
 import ClassModel from "@/models/Class";
 import { revalidatePath } from "next/cache";
 import { getActiveAcademicYear } from "./school";
@@ -175,7 +176,7 @@ export async function getClasses() {
     try {
         await dbConnect();
         const activeYear = await getActiveAcademicYear();
-        const classes = await ClassModel.find({ academicYear: activeYear }).sort({ name: 1, division: 1 }).lean();
+        const classes = (await ClassModel.find({ academicYear: activeYear }).lean()).sort(byClass);
 
         // Get student counts for all classes
         const studentCounts = await StudentModel.aggregate([

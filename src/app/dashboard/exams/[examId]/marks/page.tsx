@@ -1,68 +1,51 @@
-
 import { getExamSheetDebug } from "@/lib/actions/result-debug";
+import { getRemarksSafe } from "@/lib/actions/settings";
 import { MarksEntryTable } from "@/components/results/marks-entry-table";
 import { ClassSelector } from "@/components/results/class-selector";
-import { Button } from "@/components/ui/button";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
-import { getRemarksSafe } from "@/lib/actions/settings";
-import { BackButton, HomeButton } from "@/components/ui/nav-buttons";
+import { PageHeader } from "@/components/common/page-header";
 
-export default async function MarksEntryPage({ params, searchParams }: { params: { examId: string }, searchParams: { classId?: string } }) {
+interface MarksEntryPageProps {
+    params: Promise<{ examId: string }>;
+    searchParams: Promise<{ classId?: string }>;
+}
+
+export default async function MarksEntryPage({ params, searchParams }: MarksEntryPageProps) {
     const { examId } = await params;
     const { classId } = await searchParams;
-
-    const data = await getExamSheetDebug(examId, classId);
-    // Fetch generic remarks for the dropdown
-    const remarksList = await getRemarksSafe();
-
-    if (data.error) {
-        return <div className="p-6 text-red-500">Error: {data.error}</div>;
-    }
+    const [data, remarksList] = await Promise.all([getExamSheetDebug(examId, classId), getRemarksSafe()]);
+    const exams = { href: "/dashboard/exams", label: "Exams and marks" };
 
     if (data.requiresClassSelection) {
         return (
-            <div className="p-6">
-                <div className="mb-6 flex items-center justify-between">
-                    <div className="flex items-center gap-4">
-                        <BackButton />
-                        <HomeButton />
-                        <div>
-                            <h1 className="text-2xl font-bold">Select Class for {data.exam?.name}</h1>
-                        </div>
-                    </div>
-                </div>
+            <>
+                <PageHeader title={data.exam?.name || "Enter marks"} description="Choose the class you want to enter marks for." back={exams} />
                 <ClassSelector examId={examId} classes={data.availableClasses || []} />
-            </div>
+            </>
         );
     }
 
-    if (!data.exam || !data.sheet) {
-        return <div>Loading...</div>;
+    if (data.error || !data.exam || !data.sheet) {
+        return (
+            <>
+                <PageHeader title="Enter marks" back={exams} />
+                <p className="rounded-lg border bg-card px-5 py-8 text-destructive">{data.error || "This exam could not be opened."}</p>
+            </>
+        );
     }
 
-    return (
-        <div className="p-6">
-            <div className="mb-6 flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                    <BackButton />
-                    <HomeButton />
-                    <div>
-                        <h1 className="text-2xl font-bold">{data.exam.name}</h1>
-                        <p className="text-muted-foreground">Marks Entry</p>
-                    </div>
-                </div>
-                <p className="text-muted-foreground">
-                    Class: {data.exam.currentClassId?.name} {data.exam.currentClassId?.division} | Date: {new Date(data.exam.startDate).toLocaleDateString()}
-                </p>
-            </div>
+    const cls = data.exam.currentClassId;
+    const back = data.exam.classes.length > 1 ? { href: `/dashboard/exams/${examId}/marks`, label: `All classes in ${data.exam.name}` } : exams;
 
+    return (
+        <>
+            <PageHeader title={`${cls?.name} ${cls?.division}`} description={data.exam.name} back={back} />
             <MarksEntryTable
+                key={`${examId}-${cls?._id}`}
                 exam={data.exam}
                 sheet={data.sheet}
                 subjects={data.exam.currentSubjects || []}
                 remarksList={remarksList}
             />
-        </div>
+        </>
     );
 }

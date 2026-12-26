@@ -1,124 +1,87 @@
-import { auth, signOut } from "@/auth";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-    Users,
-    CalendarCheck,
-    GraduationCap,
-    FileText,
-    LogOut,
-} from "lucide-react";
 import Link from "next/link";
+import { auth } from "@/auth";
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/common/page-header";
+import { AttendanceBoard } from "@/components/dashboard/dashboard-stats";
 import { getDashboardStats } from "@/lib/actions/dashboard";
-import { DashboardStats } from "@/components/dashboard/dashboard-stats";
-import { AcademicYearBadge } from "@/components/ui/academic-year-badge";
+import { getExams } from "@/lib/actions/exam";
+import { CalendarCheck, FileText, PencilLine } from "lucide-react";
 
 export default async function DashboardPage() {
-    const session = await auth();
-    const stats = await getDashboardStats();
+    const [session, stats, exams] = await Promise.all([auth(), getDashboardStats(), getExams()]);
+    const canTakeAttendance =
+        session?.user?.role === "admin" || Boolean(session?.user?.permissions?.includes("take_attendance"));
+
+    const today = new Date().toLocaleDateString("en-GB", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: "Asia/Dubai",
+    });
 
     return (
-        <div className="min-h-screen bg-gray-50/50">
-            {/* Top Navigation */}
-            <header className="flex h-16 items-center justify-between border-b bg-white px-6 shadow-sm">
-                <div className="flex items-center">
-                    <h1 className="text-xl font-bold tracking-tight text-gray-900">
-                        School Admin
-                    </h1>
-                    <AcademicYearBadge />
-                </div>
-                <div className="flex items-center gap-4">
-                    <span className="text-sm text-gray-600">
-                        {session?.user?.email} ({session?.user?.role || "User"})
-                    </span>
-                    <form
-                        action={async () => {
-                            "use server";
-                            await signOut();
-                        }}
-                    >
-                        <Button variant="ghost" size="icon" title="Sign Out">
-                            <LogOut className="h-5 w-5" />
-                        </Button>
-                    </form>
-                </div>
-            </header>
+        <>
+            <PageHeader title="Today" description={today}>
+                {canTakeAttendance && (
+                    <Button asChild>
+                        <Link href="/dashboard/attendance"><CalendarCheck /> Take attendance</Link>
+                    </Button>
+                )}
+                <Button asChild variant="outline">
+                    <Link href="/dashboard/exams"><PencilLine /> Enter marks</Link>
+                </Button>
+                <Button asChild variant="outline">
+                    <Link href="/dashboard/reports/report-cards"><FileText /> Print report cards</Link>
+                </Button>
+            </PageHeader>
 
-            {/* Main Content */}
-            <main className="p-6">
-                <DashboardStats initialData={stats} />
+            <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+                <AttendanceBoard initialData={stats} canTakeAttendance={canTakeAttendance} />
 
-                <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                    {/* We will populate this with links to modules later */}
-                    <div className="rounded-lg border bg-gradient-to-br from-emerald-50 to-teal-50 border-emerald-100 shadow-sm p-6 hover:shadow-md transition-all">
-                        <h3 className="font-semibold leading-none tracking-tight text-emerald-900">Attendance</h3>
-                        <p className="text-sm text-emerald-700 mt-2">Manage daily attendance for classes.</p>
-                        <div className="mt-4">
-                            <Link href="/dashboard/attendance">
-                                <Button variant="outline" className="w-full bg-white/50 border-emerald-200 hover:bg-emerald-100 text-emerald-900">Go to Attendance</Button>
-                            </Link>
-                        </div>
-                    </div>
-                    <div className="rounded-lg border bg-gradient-to-br from-blue-50 to-cyan-50 border-blue-100 shadow-sm p-6 hover:shadow-md transition-all">
-                        <h3 className="font-semibold leading-none tracking-tight text-blue-900">Students</h3>
-                        <p className="text-sm text-blue-700 mt-2">Add, edit, or upload student records.</p>
-                        <div className="mt-4">
-                            <Link href="/dashboard/students">
-                                <Button variant="outline" className="w-full bg-white/50 border-blue-200 hover:bg-blue-100 text-blue-900">Manage Students</Button>
-                            </Link>
-                        </div>
-                    </div>
-                    <div className="rounded-lg border bg-gradient-to-br from-amber-50 to-orange-50 border-amber-100 shadow-sm p-6 hover:shadow-md transition-all">
-                        <h3 className="font-semibold leading-none tracking-tight text-amber-900">Exams & Results</h3>
-                        <p className="text-sm text-amber-700 mt-2">Schedule exams and enter marks.</p>
-                        <div className="mt-4">
-                            <Link href="/dashboard/exams">
-                                <Button variant="outline" className="w-full bg-white/50 border-amber-200 hover:bg-amber-100 text-amber-900">View Exams</Button>
-                            </Link>
-                        </div>
-                    </div>
-                    <div className="rounded-lg border bg-gradient-to-br from-purple-50 to-pink-50 border-purple-100 shadow-sm p-6 hover:shadow-md transition-all">
-                        <h3 className="font-semibold leading-none tracking-tight text-purple-900">Reports</h3>
-                        <p className="text-sm text-purple-700 mt-2">Generate report cards and analytics.</p>
-                        <div className="mt-4">
-                            <Link href="/dashboard/reports/report-cards">
-                                <Button variant="outline" className="w-full bg-white/50 border-purple-200 hover:bg-purple-100 text-purple-900">View Reports</Button>
-                            </Link>
-                        </div>
-                    </div>
-                    {session?.user?.role === "admin" && (
-                        <>
-                            <div className="rounded-lg border bg-gradient-to-br from-violet-50 to-purple-50 border-violet-100 shadow-sm p-6 hover:shadow-md transition-all">
-                                <h3 className="font-semibold leading-none tracking-tight text-violet-900">Class Management</h3>
-                                <p className="text-sm text-violet-700 mt-2">Create and manage classes & divisions.</p>
-                                <div className="mt-4">
-                                    <Link href="/dashboard/classes">
-                                        <Button variant="outline" className="w-full bg-white/50 border-violet-200 hover:bg-violet-100 text-violet-900">Manage Classes</Button>
-                                    </Link>
+                <aside className="grid gap-6 sm:grid-cols-2 xl:grid-cols-1">
+                    <section className="rounded-lg border bg-card">
+                        <h2 className="border-b px-5 py-3.5 font-medium">This academic year</h2>
+                        <dl className="divide-y text-sm">
+                            {[
+                                { label: "Students", value: stats.totalStudents, href: "/dashboard/students" },
+                                { label: "Classes", value: stats.classData.length, href: "/dashboard/classes" },
+                                { label: "Exams", value: stats.totalExams, href: "/dashboard/exams" },
+                            ].map((row) => (
+                                <div key={row.label} className="relative flex items-center justify-between px-5 py-3 hover:bg-muted/60">
+                                    <dt>
+                                        <Link href={row.href} className="after:absolute after:inset-0">{row.label}</Link>
+                                    </dt>
+                                    <dd className="text-lg font-semibold">{row.value}</dd>
                                 </div>
-                            </div>
-                            <div className="rounded-lg border bg-gradient-to-br from-rose-50 to-red-50 border-rose-100 shadow-sm p-6 hover:shadow-md transition-all">
-                                <h3 className="font-semibold leading-none tracking-tight text-rose-900">Teachers</h3>
-                                <p className="text-sm text-rose-700 mt-2">Create logins for teaching staff.</p>
-                                <div className="mt-4">
-                                    <Link href="/dashboard/teachers">
-                                        <Button variant="outline" className="w-full bg-white/50 border-rose-200 hover:bg-rose-100 text-rose-900">Manage Staff</Button>
-                                    </Link>
-                                </div>
-                            </div>
-                            <div className="rounded-lg border bg-gradient-to-br from-slate-50 to-gray-50 border-slate-200 shadow-sm p-6 hover:shadow-md transition-all">
-                                <h3 className="font-semibold leading-none tracking-tight text-slate-900">Settings</h3>
-                                <p className="text-sm text-slate-700 mt-2">Configure school profile & academic year.</p>
-                                <div className="mt-4">
-                                    <Link href="/dashboard/settings">
-                                        <Button variant="outline" className="w-full bg-white/50 border-slate-300 hover:bg-slate-200 text-slate-900">Open Settings</Button>
-                                    </Link>
-                                </div>
-                            </div>
-                        </>
-                    )}
-                </div>
-            </main>
-        </div>
+                            ))}
+                        </dl>
+                    </section>
+
+                    <section className="rounded-lg border bg-card">
+                        <h2 className="border-b px-5 py-3.5 font-medium">Latest exams</h2>
+                        {exams.length === 0 ? (
+                            <p className="px-5 py-4 text-sm text-muted-foreground">No exams have been created for this year.</p>
+                        ) : (
+                            <ul className="divide-y text-sm">
+                                {exams.slice(0, 4).map((exam: any) => (
+                                    <li key={exam._id} className="relative flex items-center justify-between gap-3 px-5 py-3 hover:bg-muted/60">
+                                        <div className="min-w-0">
+                                            <Link href={`/dashboard/exams/${exam._id}/marks`} className="block truncate font-medium after:absolute after:inset-0">
+                                                {exam.name}
+                                            </Link>
+                                            <span className="text-muted-foreground">
+                                                {exam.classes?.length || 0} {exam.classes?.length === 1 ? "class" : "classes"}
+                                            </span>
+                                        </div>
+                                        <span className="shrink-0 text-primary">Enter marks</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </section>
+                </aside>
+            </div>
+        </>
     );
 }

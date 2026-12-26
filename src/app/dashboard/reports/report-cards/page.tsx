@@ -7,5 +7,5 @@ export default async function ReportsPage() {
     const activeYear = await getActiveAcademicYear();
     const classes = await getClassesWithExams(activeYear);
 
-    return <ReportsPageClient classes={classes} schoolSettings={schoolSettings} activeYear={activeYear} />;
+    return <ReportsPageClient classes={classes} schoolSettings={schoolSettings} />;
 }

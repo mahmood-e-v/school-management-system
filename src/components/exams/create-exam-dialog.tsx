@@ -148,7 +148,7 @@ export function CreateExamDialog({ classes, currentAcademicYear }: { classes: an
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
                 <Button>
-                    <Plus className="mr-2 h-4 w-4" /> Create Exam
+                    <Plus /> Create Exam
                 </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
@@ -167,7 +167,7 @@ export function CreateExamDialog({ classes, currentAcademicYear }: { classes: an
                     </TabsList>
 
                     <TabsContent value="basic" className="space-y-4 py-4">
-                        <div className="grid gap-4 border p-4 rounded-lg bg-muted/10 shadow-inner">
+                        <div className="grid gap-4 border p-4 rounded-lg bg-muted/10">
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="space-y-2">
                                     <Label>Exam Name *</Label>
@@ -208,12 +208,12 @@ export function CreateExamDialog({ classes, currentAcademicYear }: { classes: an
                     </TabsContent>
 
                     <TabsContent value="pool" className="space-y-4 py-4">
-                        <div className="flex justify-between items-center bg-blue-50/50 p-3 rounded-lg border border-blue-100 mb-2">
+                        <div className="flex justify-between items-center bg-secondary/60 p-3 rounded-lg border border-border mb-2">
                             <div>
-                                <h4 className="text-sm font-semibold text-blue-900">Define Master Subject List</h4>
-                                <p className="text-xs text-blue-700">Add all subjects that will be used in this exam across any grade.</p>
+                                <h4 className="text-sm font-semibold text-foreground">Define Master Subject List</h4>
+                                <p className="text-xs text-muted-foreground">Add all subjects that will be used in this exam across any grade.</p>
                             </div>
-                            <Button type="button" variant="outline" size="sm" onClick={addPoolSubject} className="bg-white">
+                            <Button type="button" variant="outline" size="sm" onClick={addPoolSubject} className="bg-card">
                                 <Plus className="w-3 h-3 mr-1" /> Add Subject
                             </Button>
                         </div>
@@ -284,14 +284,14 @@ export function CreateExamDialog({ classes, currentAcademicYear }: { classes: an
                                     </p>
                                 ) : (
                                     assignment.map((a, idx) => (
-                                        <div key={a.gradeName} className="border rounded-lg overflow-hidden shadow-sm transition-all hover:shadow-md">
-                                            <div className="bg-slate-100 px-4 py-2.5 flex justify-between items-center border-b">
-                                                <h5 className="font-bold text-sm text-slate-800">{a.gradeName}</h5>
-                                                <span className="text-[10px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">
+                                        <div key={a.gradeName} className="border rounded-lg overflow-hidden">
+                                            <div className="bg-muted px-4 py-2.5 flex justify-between items-center border-b">
+                                                <h5 className="font-bold text-sm text-foreground">{a.gradeName}</h5>
+                                                <span className="text-xs text-muted-foreground">
                                                     {a.subjects.length} Subjects
                                                 </span>
                                             </div>
-                                            <div className="p-3 bg-white">
+                                            <div className="p-3 bg-card">
                                                 <div className="flex flex-wrap gap-2">
                                                     {subjectPool.filter(ps => ps.name.trim() !== "").map((ps, pi) => {
                                                         const isActive = a.subjects.some((s: any) => s.name === ps.name);
@@ -301,11 +301,11 @@ export function CreateExamDialog({ classes, currentAcademicYear }: { classes: an
                                                                 type="button"
                                                                 onClick={() => toggleSubjectForGrade(idx, ps)}
                                                                 className={`px-3 py-1.5 rounded-md text-xs border transition-all flex items-center gap-1.5 ${isActive
-                                                                        ? "bg-slate-800 text-white border-slate-800 font-medium"
-                                                                        : "bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100"
+                                                                        ? "bg-primary text-white border-primary font-medium"
+                                                                        : "bg-card text-muted-foreground border-input hover:bg-accent"
                                                                     }`}
                                                             >
-                                                                {isActive && <div className="w-1.5 h-1.5 bg-emerald-400 rounded-full" />}
+                                                                {isActive && <div className="w-1.5 h-1.5 bg-sidebar-primary rounded-full" />}
                                                                 {ps.name}
                                                                 <span className="opacity-70 ml-1">({ps.totalMarks})</span>
                                                             </button>

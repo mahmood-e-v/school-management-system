@@ -29,7 +29,7 @@ export function AnalyticsDashboard({ attendanceStats, examPerformance }: any) {
                             <YAxis domain={[0, 100]} />
                             <Tooltip />
                             <Legend />
-                            <Line type="monotone" dataKey="percentage" stroke="#2563eb" name="Attendance %" />
+                            <Line type="monotone" dataKey="percentage" stroke="var(--chart-1)" name="Attendance %" />
                         </LineChart>
                     </ResponsiveContainer>
                 </CardContent>
@@ -47,7 +47,7 @@ export function AnalyticsDashboard({ attendanceStats, examPerformance }: any) {
                             <YAxis dataKey="className" type="category" width={100} fontSize={12} />
                             <Tooltip />
                             <Legend />
-                            <Bar dataKey="avgPercentage" fill="#16a34a" name="Avg Score %" />
+                            <Bar dataKey="avgPercentage" fill="var(--chart-2)" name="Avg Score %" />
                         </BarChart>
                     </ResponsiveContainer>
                 </CardContent>

@@ -2,14 +2,12 @@ import { EditTeacherDialog } from "@/components/teachers/edit-teacher-dialog";
 import { getTeachers } from "@/lib/actions/user";
 import { UploadTeachersDialog } from "@/components/teachers/upload-teachers-dialog";
 import { AddTeacherDialog } from "@/components/teachers/add-teacher-dialog";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Mail, ShieldCheck } from "lucide-react";
 
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
-import { DashboardNavButtons } from "@/components/common/dashboard-nav-buttons";
-import { AcademicYearBadge } from "@/components/ui/academic-year-badge";
+import { PageHeader } from "@/components/common/page-header";
 
 export default async function TeachersPage() {
     const session = await auth();
@@ -21,27 +19,13 @@ export default async function TeachersPage() {
     const teachers = await getTeachers();
 
     return (
-        <div className="p-6">
-            <DashboardNavButtons />
-            <div className="flex items-center justify-between mb-6">
-                <div>
-                    <div className="flex items-center">
-                        <h1 className="text-2xl font-bold">Manage Teachers</h1>
-                        <AcademicYearBadge />
-                    </div>
-                    <p className="text-sm text-muted-foreground mt-1">Create accounts for staff members</p>
-                </div>
-                <div className="flex gap-2">
-                    <UploadTeachersDialog />
-                    <AddTeacherDialog />
-                </div>
-            </div>
+        <>
+            <PageHeader title="Teachers" description="Sign-in accounts for staff.">
+                <UploadTeachersDialog />
+                <AddTeacherDialog />
+            </PageHeader>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>Staff List</CardTitle>
-                </CardHeader>
-                <CardContent>
+            <div className="overflow-hidden rounded-lg border bg-card">
                     <Table>
                         <TableHeader>
                             <TableRow>
@@ -61,8 +45,8 @@ export default async function TeachersPage() {
                             ) : (
                                 teachers.map((teacher: any) => (
                                     <TableRow key={teacher._id}>
-                                        <TableCell className="font-medium flex items-center gap-2">
-                                            <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold">
+                                        <TableCell className="flex items-center gap-3 font-medium">
+                                            <div className="h-8 w-8 rounded-full bg-secondary flex items-center justify-center text-primary font-bold">
                                                 {teacher.name.charAt(0)}
                                             </div>
                                             {teacher.name}
@@ -74,7 +58,7 @@ export default async function TeachersPage() {
                                         </TableCell>
                                         <TableCell>
                                             <div className="flex items-center gap-1">
-                                                <ShieldCheck className="h-3 w-3 text-green-600" />
+                                                <ShieldCheck className="h-3 w-3 text-success" />
                                                 <span className="capitalize">{teacher.role}</span>
                                             </div>
                                         </TableCell>
@@ -86,8 +70,7 @@ export default async function TeachersPage() {
                             )}
                         </TableBody>
                     </Table>
-                </CardContent>
-            </Card>
-        </div>
+            </div>
+        </>
     );
 }

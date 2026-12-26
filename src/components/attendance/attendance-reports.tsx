@@ -18,9 +18,10 @@ import { Printer } from "lucide-react";
 
 interface AttendanceReportsProps {
     classes: any[];
+    school: { name: string; address: string; logo?: string };
 }
 
-export function AttendanceReports({ classes }: AttendanceReportsProps) {
+export function AttendanceReports({ classes, school }: AttendanceReportsProps) {
     const componentRef = useRef<HTMLDivElement>(null);
     const handlePrint = useReactToPrint({
         contentRef: componentRef,
@@ -155,22 +156,19 @@ export function AttendanceReports({ classes }: AttendanceReportsProps) {
 
     return (
         <Card>
-            <CardHeader>
-                <CardTitle>Attendance Reports</CardTitle>
-            </CardHeader>
             <CardContent>
                 <Tabs defaultValue="monthly">
                     <TabsList className="grid w-full grid-cols-2">
-                        <TabsTrigger value="monthly">Monthly Class Report</TabsTrigger>
-                        <TabsTrigger value="student">Values Individual Student Report</TabsTrigger>
+                        <TabsTrigger value="monthly">Whole class, by month</TabsTrigger>
+                        <TabsTrigger value="student">One student</TabsTrigger>
                     </TabsList>
 
                     <TabsContent value="monthly" className="space-y-4 pt-4">
-                        <div className="grid grid-cols-3 gap-4">
+                        <div className="grid gap-4 sm:grid-cols-3">
                             <div className="space-y-2">
                                 <Label>Class</Label>
                                 <Select onValueChange={(val) => { setSelectedClass(val); setMonthlyReportData([]); }} value={selectedClass}>
-                                    <SelectTrigger>
+                                    <SelectTrigger className="w-full">
                                         <SelectValue placeholder="Select Class" />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -185,7 +183,7 @@ export function AttendanceReports({ classes }: AttendanceReportsProps) {
                             <div className="space-y-2">
                                 <Label>Month</Label>
                                 <Select onValueChange={(val) => { setSelectedMonth(val); setMonthlyReportData([]); }} defaultValue={selectedMonth}>
-                                    <SelectTrigger>
+                                    <SelectTrigger className="w-full">
                                         <SelectValue placeholder="Select Month" />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -198,7 +196,7 @@ export function AttendanceReports({ classes }: AttendanceReportsProps) {
                             <div className="space-y-2">
                                 <Label>Year</Label>
                                 <Select onValueChange={(val) => { setSelectedYear(val); setMonthlyReportData([]); }} defaultValue={selectedYear}>
-                                    <SelectTrigger>
+                                    <SelectTrigger className="w-full">
                                         <SelectValue placeholder="Year" />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -210,29 +208,26 @@ export function AttendanceReports({ classes }: AttendanceReportsProps) {
                             </div>
                         </div>
 
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap gap-2">
                             <Button
-                                className="flex-1"
-                                variant="secondary"
                                 onClick={handleViewMonthlyReport}
                                 disabled={!selectedClass || monthlyLoading}
                             >
-                                {monthlyLoading ? "Loading..." : <><Search className="mr-2 h-4 w-4" /> View Report</>}
+                                {monthlyLoading ? "Loading..." : <><Search /> View Report</>}
                             </Button>
                             <Button
-                                className="flex-1"
                                 onClick={() => handlePrint()}
                                 disabled={!monthlyReportData.length}
                                 variant="outline"
                             >
-                                <Printer className="mr-2 h-4 w-4" /> Print PDF
+                                <Printer /> Print PDF
                             </Button>
                             <Button
-                                className="flex-1"
                                 onClick={handleDownloadMonthlyExcel}
                                 disabled={!monthlyReportData.length}
+                                variant="outline"
                             >
-                                <Download className="mr-2 h-4 w-4" /> Download Excel
+                                <Download /> Download Excel
                             </Button>
                         </div>
 
@@ -240,10 +235,10 @@ export function AttendanceReports({ classes }: AttendanceReportsProps) {
                             <div className="rounded-md border overflow-x-auto" ref={componentRef}>
                                 <div className="p-4 hidden print:block mb-4 text-center">
                                     <div className="flex justify-center items-center gap-4 mb-2">
-                                        <img src="https://placehold.co/80x80?text=Logo" alt="School Logo" className="h-20 w-20 object-contain" />
+                                        {school.logo && <img src={school.logo} alt="School Logo" className="h-20 w-20 object-contain" />}
                                         <div>
-                                            <h1 className="text-2xl font-bold uppercase">Madrasa Wadi Rahma</h1>
-                                            <p className="text-sm font-medium">Falaj Haza' Al Ain</p>
+                                            <h1 className="text-2xl font-bold uppercase">{school.name}</h1>
+                                            <p className="text-sm font-medium">{school.address}</p>
                                         </div>
                                     </div>
                                     <h2 className="text-xl font-semibold mt-2">Monthly Attendance Report</h2>
@@ -272,7 +267,7 @@ export function AttendanceReports({ classes }: AttendanceReportsProps) {
                                                 {Array.from({ length: monthlyDaysInMonth }, (_, i) => i + 1).map(d => (
                                                     <TableCell key={d} className="p-1 text-center text-xs">
                                                         {student.dailyStatus[d] === "P" ? (
-                                                            <span className="text-green-600 font-bold">P</span>
+                                                            <span className="text-success font-bold">P</span>
                                                         ) : student.dailyStatus[d] === "A" ? (
                                                             <span className="text-destructive font-bold">A</span>
                                                         ) : (
@@ -280,8 +275,8 @@ export function AttendanceReports({ classes }: AttendanceReportsProps) {
                                                         )}
                                                     </TableCell>
                                                 ))}
-                                                <TableCell className="text-center font-semibold text-green-700">{student.stats.present}</TableCell>
-                                                <TableCell className="text-center font-semibold text-red-700">{student.stats.absent}</TableCell>
+                                                <TableCell className="text-center font-semibold text-success">{student.stats.present}</TableCell>
+                                                <TableCell className="text-center font-semibold text-destructive">{student.stats.absent}</TableCell>
                                                 <TableCell className="text-center font-bold">
                                                     {student.stats.total > 0 ? Math.round((student.stats.present / student.stats.total) * 100) : 0}%
                                                 </TableCell>
@@ -294,10 +289,10 @@ export function AttendanceReports({ classes }: AttendanceReportsProps) {
 
                         {monthlyReportData.length > 0 && (
                             <div className="mt-8 border-t pt-6">
-                                <h3 className="text-lg font-semibold mb-4">Daily Detailed Insights</h3>
+                                <h3 className="text-lg font-semibold mb-4">One day in detail</h3>
                                 <div className="space-y-4">
                                     <div className="flex items-center gap-4">
-                                        <Label>Select Day to View Details:</Label>
+                                        <Label>Day</Label>
                                         <Select
                                             defaultValue={String(new Date().getDate())}
                                             onValueChange={(val) => {
@@ -320,7 +315,7 @@ export function AttendanceReports({ classes }: AttendanceReportsProps) {
                                     </div>
 
                                     <div className="grid md:grid-cols-2 gap-6">
-                                        <Card className="border-destructive/50 bg-destructive/10">
+                                        <Card className="border-destructive/30 bg-destructive-soft">
                                             <CardHeader className="pb-2">
                                                 <CardTitle className="text-base text-destructive flex items-center gap-2">
                                                     <span className="h-2 w-2 rounded-full bg-destructive" />
@@ -342,11 +337,11 @@ export function AttendanceReports({ classes }: AttendanceReportsProps) {
                                             </CardContent>
                                         </Card>
 
-                                        <Card className="border-orange-200 bg-orange-50 dark:bg-orange-950/20">
+                                        <Card className="border-warning/30 bg-warning-soft">
                                             <CardHeader className="pb-2">
-                                                <CardTitle className="text-base text-orange-600 flex items-center gap-2">
-                                                    <span className="h-2 w-2 rounded-full bg-orange-400" />
-                                                    Not Marked / No Record ({(monthlyReportData.filter(s => !s.dailyStatus[selectedDay] || s.dailyStatus[selectedDay] === '-') || []).length})
+                                                <CardTitle className="text-base text-warning flex items-center gap-2">
+                                                    <span className="h-2 w-2 rounded-full bg-warning" />
+                                                    Not marked ({(monthlyReportData.filter(s => !s.dailyStatus[selectedDay] || s.dailyStatus[selectedDay] === '-') || []).length})
                                                 </CardTitle>
                                             </CardHeader>
                                             <CardContent className="text-sm">
@@ -370,11 +365,11 @@ export function AttendanceReports({ classes }: AttendanceReportsProps) {
                     </TabsContent>
 
                     <TabsContent value="student" className="space-y-4 pt-4">
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className="grid gap-4 sm:grid-cols-2">
                             <div className="space-y-2">
                                 <Label>Class</Label>
                                 <Select onValueChange={fetchStudentsForClass}>
-                                    <SelectTrigger>
+                                    <SelectTrigger className="w-full">
                                         <SelectValue placeholder="Select Class First" />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -389,13 +384,13 @@ export function AttendanceReports({ classes }: AttendanceReportsProps) {
                             <div className="space-y-2">
                                 <Label>Student</Label>
                                 <Select onValueChange={handleStudentSelect} disabled={!studentClass}>
-                                    <SelectTrigger>
+                                    <SelectTrigger className="w-full">
                                         <SelectValue placeholder={studentClass ? "Select Student" : "Select Class First"} />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {studentsInClass.map((s) => (
                                             <SelectItem key={s._id} value={s._id}>
-                                                {s.rollNo} - {s.name}
+                                                {s.name} (roll {s.rollNo})
                                             </SelectItem>
                                         ))}
                                     </SelectContent>
@@ -409,7 +404,7 @@ export function AttendanceReports({ classes }: AttendanceReportsProps) {
                             <div className="space-y-4 border rounded-lg p-4 bg-muted/20">
                                 <div className="grid grid-cols-3 gap-4 text-center">
                                     <div className="bg-background p-3 rounded shadow-sm">
-                                        <div className="text-2xl font-bold text-green-600">{studentStats.present}</div>
+                                        <div className="text-2xl font-bold text-success">{studentStats.present}</div>
                                         <div className="text-xs text-muted-foreground">Present</div>
                                     </div>
                                     <div className="bg-background p-3 rounded shadow-sm">
@@ -425,7 +420,7 @@ export function AttendanceReports({ classes }: AttendanceReportsProps) {
                                 </div>
 
                                 <Button variant="outline" className="w-full" onClick={downloadStudentReport}>
-                                    <FileSpreadsheet className="mr-2 h-4 w-4" /> Download History Excel
+                                    <FileSpreadsheet /> Download History Excel
                                 </Button>
 
                                 <div className="max-h-[200px] overflow-y-auto border rounded bg-background">
@@ -441,7 +436,7 @@ export function AttendanceReports({ classes }: AttendanceReportsProps) {
                                             {studentHistory.map((h, i) => (
                                                 <TableRow key={i}>
                                                     <TableCell className="py-2">{format(new Date(h.date), "dd MMM yyyy")}</TableCell>
-                                                    <TableCell className={`py-2 font-medium ${h.status === "Absent" ? "text-destructive" : "text-green-600"}`}>
+                                                    <TableCell className={`py-2 font-medium ${h.status === "Absent" ? "text-destructive" : "text-success"}`}>
                                                         {h.status}
                                                     </TableCell>
                                                     <TableCell className="py-2 text-muted-foreground">{h.remark}</TableCell>

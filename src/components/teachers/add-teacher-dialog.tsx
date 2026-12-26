@@ -42,7 +42,7 @@ export function AddTeacherDialog() {
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
                 <Button>
-                    <UserPlus className="mr-2 h-4 w-4" /> Add Teacher
+                    <UserPlus /> Add Teacher
                 </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[425px]">
@@ -89,19 +89,19 @@ export function AddTeacherDialog() {
                             <Label>Permissions</Label>
                             <div className="flex flex-col gap-2">
                                 <div className="flex items-center space-x-2">
-                                    <input type="checkbox" id="manage_classes" name="permissions" value="manage_classes" className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary" />
+                                    <input type="checkbox" id="manage_classes" name="permissions" value="manage_classes" className="h-4 w-4 rounded border-input text-primary focus:ring-primary" />
                                     <label htmlFor="manage_classes" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
                                         Manage Classes (Create, Edit, Delete)
                                     </label>
                                 </div>
                                 <div className="flex items-center space-x-2">
-                                    <input type="checkbox" id="manage_students" name="permissions" value="manage_students" className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary" />
+                                    <input type="checkbox" id="manage_students" name="permissions" value="manage_students" className="h-4 w-4 rounded border-input text-primary focus:ring-primary" />
                                     <label htmlFor="manage_students" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
                                         Manage Students (Add, Edit, Delete)
                                     </label>
                                 </div>
                                 <div className="flex items-center space-x-2">
-                                    <input type="checkbox" id="take_attendance" name="permissions" value="take_attendance" className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary" />
+                                    <input type="checkbox" id="take_attendance" name="permissions" value="take_attendance" className="h-4 w-4 rounded border-input text-primary focus:ring-primary" />
                                     <label htmlFor="take_attendance" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
                                         Take Attendance
                                     </label>

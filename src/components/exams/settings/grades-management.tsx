@@ -41,7 +41,7 @@ export function GradesManagement({ initialGrades }: { initialGrades: any[] }) {
             <div className="flex justify-end">
                 <Dialog open={open} onOpenChange={setOpen}>
                     <DialogTrigger asChild>
-                        <Button size="sm"><Plus className="mr-2 h-4 w-4" /> Add Grade</Button>
+                        <Button size="sm"><Plus /> Add Grade</Button>
                     </DialogTrigger>
                     <DialogContent>
                         <DialogHeader><DialogTitle>Add New Grade</DialogTitle></DialogHeader>
@@ -72,7 +72,7 @@ export function GradesManagement({ initialGrades }: { initialGrades: any[] }) {
                 </Dialog>
             </div>
 
-            <div className="border rounded-md">
+            <div className="overflow-hidden rounded-lg border bg-card">
                 <Table>
                     <TableHeader>
                         <TableRow>
@@ -95,7 +95,7 @@ export function GradesManagement({ initialGrades }: { initialGrades: any[] }) {
                                     <TableCell>{g.description || "-"}</TableCell>
                                     <TableCell className="text-right">
                                         <Button variant="ghost" size="icon" onClick={() => handleDelete(g._id)}>
-                                            <Trash2 className="h-4 w-4 text-red-500" />
+                                            <Trash2 className="h-4 w-4 text-destructive" />
                                         </Button>
                                     </TableCell>
                                 </TableRow>

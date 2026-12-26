@@ -86,7 +86,7 @@ export function ReportCard({ data, schoolInfo }: ReportCardProps) {
                                 <td className="border border-black p-2 print:py-1 print:px-2 font-medium">{sub.subject}</td>
                                 <td className="border border-black p-2 print:py-1 print:px-2 text-center">{sub.total}</td>
                                 <td className={`border border-black p-2 print:py-1 print:px-2 text-center ${sub.isFail ? 'text-red-600 underline decoration-black decoration-2' : ''}`}>
-                                    {sub.obtained}
+                                    {sub.absent ? "AB" : sub.obtained}
                                 </td>
                                 <td className="border border-black p-2 print:py-1 print:px-2 text-center font-bold">{sub.grade}</td>
                                 <td className="border border-black p-2 print:py-1 print:px-2 text-xs italic">{sub.remarks}</td>
@@ -113,7 +113,7 @@ export function ReportCard({ data, schoolInfo }: ReportCardProps) {
                         <div className="grid grid-cols-2 gap-1 text-xs md:text-sm">
                             <span>Percentage:</span> <span className="font-bold text-right">{summary.percentage}%</span>
                             <span>Overall Grade:</span> <span className="font-bold text-right">{summary.grade}</span>
-                            <span>Rank:</span> <span className="font-bold text-right">{summary.rank}</span>
+                            <span>Rank:</span> <span className="font-bold text-right">{summary.rank || "-"}</span>
                             <span>Result:</span>
                             <span className={`font-bold text-right ${summary.result === 'PASSED' ? 'text-green-600' : 'text-red-600'}`}>
                                 {summary.result}

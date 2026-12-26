@@ -1,6 +1,7 @@
 "use server";
 
 import dbConnect from "@/lib/db";
+import { byClass } from "@/lib/sort";
 import StudentModel from "@/models/Student";
 import ClassModel from "@/models/Class";
 import AttendanceModel from "@/models/Attendance";
@@ -14,7 +15,7 @@ export async function getDashboardStats(dateStr?: string) {
         const academicYear = await getActiveAcademicYear();
 
         // 1. Class-wise Data (Students count, Teacher)
-        const classes = await ClassModel.find({ academicYear }).lean();
+        const classes = (await ClassModel.find({ academicYear }).lean()).sort(byClass);
 
         // Count students per class
         const studentCounts = await StudentModel.aggregate([
@@ -95,7 +96,7 @@ export async function getDashboardStats(dateStr?: string) {
 
         return {
             totalStudents: totalStudentsAll,
-            classData: classData.sort((a: any, b: any) => a.name.localeCompare(b.name)),
+            classData,
             attendance: {
                 date: queryDateStr,
                 percentage: overallAttendancePercentage,

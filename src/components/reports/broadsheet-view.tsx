@@ -48,7 +48,7 @@ export function BroadsheetView({ reportData, examName, className, schoolSettings
 
             // Add subject marks
             d.results.forEach((r: any) => {
-                row[r.subject] = r.obtained; // Mark
+                row[r.subject] = r.absent ? "AB" : r.obtained; // Mark
                 row[`${r.subject} Grade`] = r.grade; // Grade
             });
 
@@ -70,17 +70,17 @@ export function BroadsheetView({ reportData, examName, className, schoolSettings
 
     return (
         <div className="space-y-4">
-            <div className="flex justify-between items-center bg-white p-4 rounded-lg border shadow-sm print:hidden">
+            <div className="flex flex-wrap justify-between items-center gap-3 print:hidden">
                 <div>
-                    <h2 className="text-lg font-semibold">Class Marksheet (Broadsheet)</h2>
+                    <h2 className="text-lg font-semibold">Class marksheet</h2>
                     <p className="text-sm text-muted-foreground">{examName} - {className}</p>
                 </div>
                 <div className="flex gap-2">
                     <Button variant="outline" onClick={() => handlePrint()}>
-                        <Printer className="mr-2 h-4 w-4" /> Print / PDF
+                        <Printer /> Print / PDF
                     </Button>
                     <Button variant="outline" onClick={handleExport}>
-                        <Download className="mr-2 h-4 w-4" /> Export Excel
+                        <Download /> Export Excel
                     </Button>
                 </div>
             </div>
@@ -193,8 +193,8 @@ export function BroadsheetView({ reportData, examName, className, schoolSettings
                                             <TableCell key={sub} className="text-center border-l bg-accent/5">
                                                 {res ? (
                                                     <div className="flex flex-col items-center">
-                                                        <span className={`text-xs md:text-sm ${res.isFail ? 'text-red-600 underline decoration-black decoration-2' : ''}`}>{res.obtained}</span>
-                                                        <span className="text-[9px] md:text-[10px] text-muted-foreground">{res.grade}</span>
+                                                        <span className={`text-xs md:text-sm ${res.isFail ? 'text-red-600 underline decoration-black decoration-2' : ''}`}>{res.absent ? "AB" : res.obtained}</span>
+                                                        {!res.absent && <span className="text-[9px] md:text-[10px] text-muted-foreground">{res.grade}</span>}
                                                     </div>
                                                 ) : "-"}
                                             </TableCell>

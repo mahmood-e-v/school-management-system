@@ -1,187 +1,102 @@
 "use client";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, BookOpen, CalendarCheck, BarChart3, ChevronRight, School } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from "@/components/ui/dialog";
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from "@/components/ui/table";
 import { useState } from "react";
+import Link from "next/link";
+import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { getDashboardStats } from "@/lib/actions/dashboard";
-import { toast } from "sonner";
-import Link from "next/link";
+import { cn } from "@/lib/utils";
 
-interface DashboardStatsProps {
+interface AttendanceBoardProps {
     initialData: any;
+    canTakeAttendance: boolean;
 }
 
-export function DashboardStats({ initialData }: DashboardStatsProps) {
+/** One row per class: who is the teacher, is the register taken, and how many are present. */
+export function AttendanceBoard({ initialData, canTakeAttendance }: AttendanceBoardProps) {
     const [data, setData] = useState(initialData);
+    const [date, setDate] = useState<string>(initialData.attendance.date);
     const [loading, setLoading] = useState(false);
-    const [attendanceDate, setAttendanceDate] = useState(initialData.attendance.date);
 
     async function handleDateChange(e: React.ChangeEvent<HTMLInputElement>) {
         const newDate = e.target.value;
-        setAttendanceDate(newDate);
+        if (!newDate) return;
+        setDate(newDate);
         setLoading(true);
-        const newData = await getDashboardStats(newDate);
-        if (newData.error) {
-            toast.error(newData.error);
-        } else {
-            setData(newData);
-        }
+        const newData: any = await getDashboardStats(newDate);
+        if (newData.error) toast.error(newData.error);
+        else setData(newData);
         setLoading(false);
     }
 
+    const rows = data.attendance.details.map((d: any) => ({
+        ...d,
+        taken: d.present !== "-",
+        teacher: data.classData.find((c: any) => c._id === d.classId)?.classTeacher,
+    }));
+    const taken = rows.filter((r: any) => r.taken);
+    const present = taken.reduce((n: number, r: any) => n + r.present, 0);
+    const strength = taken.reduce((n: number, r: any) => n + r.total, 0);
+
     return (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            {/* Total Students Card */}
-            <Card className="bg-gradient-to-br from-blue-50 to-indigo-50 border-blue-100 shadow-sm">
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium text-blue-900">Total Students</CardTitle>
-                    <Users className="h-4 w-4 text-blue-600" />
-                </CardHeader>
-                <CardContent>
-                    <div className="text-2xl font-bold text-blue-900">{data.totalStudents}</div>
+        <section className="rounded-lg border bg-card">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
+                <div>
+                    <h2 className="font-medium">Attendance by class</h2>
+                    <p className="mt-0.5 text-sm text-muted-foreground" aria-live="polite">
+                        {taken.length} of {rows.length} registers taken
+                        {strength > 0 && `, ${present} of ${strength} students present (${Math.round((present / strength) * 100)}%)`}
+                    </p>
+                </div>
+                <Input type="date" aria-label="Attendance date" value={date} onChange={handleDateChange} className="w-auto" />
+            </div>
 
-                    <Dialog>
-                        <DialogTrigger asChild>
-                            <Button variant="link" className="p-0 h-auto text-xs text-blue-600 mt-1 hover:text-blue-800">
-                                View Class Breakdown
-                            </Button>
-                        </DialogTrigger>
-                        <DialogContent className="max-w-2xl">
-                            <DialogHeader>
-                                <DialogTitle>Class Wise Breakdown</DialogTitle>
-                                <DialogDescription>Student count and teacher in charge per division.</DialogDescription>
-                            </DialogHeader>
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>Class</TableHead>
-                                        <TableHead>Division</TableHead>
-                                        <TableHead>Teacher In Charge</TableHead>
-                                        <TableHead className="text-right">Students</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {data.classData.map((cls: any) => (
-                                        <TableRow key={cls._id}>
-                                            <TableCell className="font-medium">{cls.name}</TableCell>
-                                            <TableCell>{cls.division}</TableCell>
-                                            <TableCell>{cls.classTeacher}</TableCell>
-                                            <TableCell className="text-right">{cls.studentCount}</TableCell>
-                                        </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
-                        </DialogContent>
-                    </Dialog>
-                </CardContent>
-            </Card>
-
-            {/* Attendance Card */}
-            <Card className="bg-gradient-to-br from-emerald-50 to-teal-50 border-emerald-100 shadow-sm">
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium text-emerald-900">Attendance</CardTitle>
-                    <CalendarCheck className="h-4 w-4 text-emerald-600" />
-                </CardHeader>
-                <CardContent>
-                    <div className="flex items-baseline justify-between">
-                        <div className="text-2xl font-bold text-emerald-900">
-                            {loading ? "..." : `${data.attendance.percentage}%`}
-                        </div>
-                        <Input
-                            type="date"
-                            className="h-6 w-[130px] text-xs px-2 py-0 ml-2 border-emerald-200 bg-white/50"
-                            value={attendanceDate}
-                            onChange={handleDateChange}
-                        />
-                    </div>
-
-                    <Dialog>
-                        <DialogTrigger asChild>
-                            <Button variant="link" className="p-0 h-auto text-xs text-emerald-600 mt-1 hover:text-emerald-800">
-                                View Details by Class
-                            </Button>
-                        </DialogTrigger>
-                        <DialogContent className="max-w-2xl">
-                            <DialogHeader>
-                                <DialogTitle>Attendance Details ({attendanceDate})</DialogTitle>
-                                <DialogDescription>Present count vs Total students for each class.</DialogDescription>
-                            </DialogHeader>
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>Class</TableHead>
-                                        <TableHead className="text-right">Total</TableHead>
-                                        <TableHead className="text-right">Present</TableHead>
-                                        <TableHead className="text-right">%</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {data.attendance.details.length > 0 ? (
-                                        data.attendance.details.map((item: any) => (
-                                            <TableRow key={item.classId}>
-                                                <TableCell className="font-medium">{item.className}</TableCell>
-                                                <TableCell className="text-right">{item.total}</TableCell>
-                                                <TableCell className="text-right">{item.present}</TableCell>
-                                                <TableCell className="text-right">
-                                                    {item.percentage === "-" ? "-" : `${item.percentage}%`}
-                                                </TableCell>
-                                            </TableRow>
-                                        ))
-                                    ) : (
-                                        <TableRow>
-                                            <TableCell colSpan={4} className="text-center text-muted-foreground">
-                                                No attendance records found for this date.
-                                            </TableCell>
-                                        </TableRow>
+            {rows.length === 0 ? (
+                <p className="px-5 py-10 text-center text-sm text-muted-foreground">
+                    {data.error || "There are no classes for this academic year yet. Add them on the Classes page."}
+                </p>
+            ) : (
+                <ul className={cn("divide-y", loading && "opacity-50")}>
+                    {rows.map((row: any) => {
+                        const share = row.total > 0 ? (row.present / row.total) * 100 : 0;
+                        return (
+                            <li key={row.classId} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 px-5 py-3 text-sm sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_110px]">
+                                <div className="min-w-0">
+                                    <p className="font-medium">{row.className}</p>
+                                    <p className="truncate text-muted-foreground">
+                                        {row.teacher === "Not Assigned" ? "No class teacher" : row.teacher}
+                                    </p>
+                                </div>
+                                {row.taken ? (
+                                    <div className="order-3 col-span-2 flex items-center gap-3 sm:order-none sm:col-span-1">
+                                        <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+                                            <div className={cn("h-full rounded-full", share < 75 ? "bg-chart-2" : "bg-primary")} style={{ width: `${Math.min(share, 100)}%` }} />
+                                        </div>
+                                        <span className="w-16 text-right">{row.present} / {row.total}</span>
+                                    </div>
+                                ) : (
+                                    <p className="order-3 col-span-2 text-muted-foreground sm:order-none sm:col-span-1">
+                                        Not taken, {row.total} {row.total === 1 ? "student" : "students"}
+                                    </p>
+                                )}
+                                <div className="text-right">
+                                    {canTakeAttendance && (
+                                        <Link
+                                            href={`/dashboard/attendance?classId=${row.classId}&date=${date}`}
+                                            className={cn(
+                                                "inline-flex h-9 items-center rounded-md px-3 font-medium",
+                                                row.taken ? "text-primary hover:bg-accent" : "bg-secondary text-secondary-foreground hover:bg-accent"
+                                            )}
+                                        >
+                                            {row.taken ? "Edit" : "Take"}
+                                        </Link>
                                     )}
-                                </TableBody>
-                            </Table>
-                        </DialogContent>
-                    </Dialog>
-                </CardContent>
-            </Card>
-
-            {/* Modules Links (Replaced Static Cards with functionality if needed, keeping simple) */}
-            <Card className="hover:bg-violet-100 transition-colors cursor-pointer bg-gradient-to-br from-violet-50 to-purple-50 border-violet-100 shadow-sm" onClick={() => (window.location.href = '/dashboard/classes')}>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium text-violet-900">Class Mgmt</CardTitle>
-                    <School className="h-4 w-4 text-violet-600" />
-                </CardHeader>
-                <CardContent>
-                    <div className="text-2xl font-bold text-violet-900">{data.classData.length}</div>
-                    <p className="text-xs text-violet-600">Active Classes & Divisions</p>
-                </CardContent>
-            </Card>
-
-            <Card className="hover:bg-amber-100 transition-colors cursor-pointer bg-gradient-to-br from-amber-50 to-orange-50 border-amber-100 shadow-sm" onClick={() => (window.location.href = '/dashboard/exams')}>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium text-amber-900">Exams</CardTitle>
-                    <BarChart3 className="h-4 w-4 text-amber-600" />
-                </CardHeader>
-                <CardContent>
-                    <div className="text-2xl font-bold text-amber-900">{data.totalExams || 0}</div>
-                    <p className="text-xs text-amber-600">Scheduled Exams</p>
-                </CardContent>
-            </Card>
-
-        </div>
+                                </div>
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
+        </section>
     );
 }

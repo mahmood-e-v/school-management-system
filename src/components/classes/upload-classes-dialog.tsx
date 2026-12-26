@@ -47,8 +47,8 @@ export function UploadClassesDialog() {
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button variant="outline" className="mr-2">
-                    <Upload className="mr-2 h-4 w-4" /> Upload Excel
+                <Button variant="outline">
+                    <Upload /> Upload Excel
                 </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[425px]">
